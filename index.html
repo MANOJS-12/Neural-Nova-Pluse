@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dual Therapeutic System Interface</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#2563eb',
+                        secondary: '#8b5cf6',
+                        danger: '#dc2626',
+                        warning: '#f59e0b',
+                        success: '#10b981',
+                        dark: '#1e293b',
+                        light: '#f8fafc'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #f8fafc;
+            min-height: 100vh;
+        }
+        
+        .card {
+            background: rgba(30, 41, 59, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            transition: all 0.3s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+        }
+        
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+        }
+        
+        .status-active {
+            background-color: #10b981;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.3);
+        }
+        
+        .status-inactive {
+            background-color: #64748b;
+        }
+        
+        .status-warning {
+            background-color: #f59e0b;
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.3);
+        }
+        
+        .status-danger {
+            background-color: #dc2626;
+            box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.3);
+        }
+        
+        .log-entry {
+            border-left: 3px solid #8b5cf6;
+            padding-left: 12px;
+            margin-bottom: 12px;
+            transition: all 0.2s ease;
+        }
+        
+        .log-entry:hover {
+            background: rgba(139, 92, 246, 0.1);
+        }
+        
+        .sensor-value {
+            font-feature-settings: 'tnum' 1;
+            font-variant-numeric: tabular-nums;
+        }
+        
+        .gauge {
+            position: relative;
+            border-radius: 50%;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .gauge::before {
+            content: '';
+            position: absolute;
+            top: 10%;
+            left: 10%;
+            width: 80%;
+            height: 80%;
+            background: #1e293b;
+            border-radius: 50%;
+            z-index: 1;
+        }
+        
+        .gauge-value {
+            position: relative;
+            z-index: 2;
+            font-weight: 600;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen py-8 px-4">
+    <div class="max-w-7xl mx-auto">
+        <!-- Header -->
+        <header class="flex flex-col md:flex-row justify-between items-center mb-8">
+            <div class="flex items-center mb-4 md:mb-0">
+                <div class="w-12 h-12 rounded-full bg-gradient-to-r from-primary to-secondary flex items-center justify-center mr-4">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-bold">Dual Therapeutic System</h1>
+                    <p class="text-slate-400">Vagus Nerve Stimulation & Midazolam Auto-Injector</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-4">
+                <div class="flex items-center">
+                    <span class="status-indicator status-active"></span>
+                    <span class="text-success font-medium">System Online</span>
+                </div>
+                <div class="text-slate-400">
+                    <span id="current-time">10:30:45 AM</span>
+                    <span id="current-date">Nov 15, 2023</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+            <!-- Left Column -->
+            <div class="lg:col-span-2 space-y-6">
+                <!-- Sensor Data -->
+                <div class="card p-6">
+                    <h2 class="text-lg font-semibold mb-4 flex items-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                        </svg>
+                        Real-time Sensor Data
+                    </h2>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                        <div class="bg-slate-800 rounded-lg p-4 text-center">
+                            <div class="text-slate-400 text-sm mb-1">Heart Rate</div>
+                            <div class="text-2xl font-bold sensor-value" id="heart-rate">72</div>
+                            <div class="text-xs text-slate-500">BPM</div>
+                        </div>
+                        <div class="bg-slate-800 rounded-lg p-4 text-center">
+                            <div class="text-slate-400 text-sm mb-1">EEG Activity</div>
+                            <div class="text-2xl font-bold sensor-value" id="eeg-activity">0.24</div>
+                            <div class="text-xs text-slate-500">mV</div>
+                        </div>
+                        <div class="bg-slate-800 rounded-lg p-4 text-center">
+                            <div class="text-slate-400 text-sm mb-1">Skin Conductance</div>
+                            <div class="text-2xl font-bold sensor-value" id="skin-conductance">0.18</div>
+                            <div class="text-xs text-slate-500">μS</div>
+                        </div>
+                        <div class="bg-slate-800 rounded-lg p-4 text-center">
+                            <div class="text-slate-400 text-sm mb-1">Motion</div>
+                            <div class="text-2xl font-bold sensor-value" id="motion">0.12</div>
+                            <div class="text-xs text-slate-500">g</div>
+                        </div>
+                    </div>
+                    <div class="h-64">
+                        <canvas id="sensor-chart"></canvas>
+                    </div>
+                </div>
+
+                <!-- System Status -->
+                <div class="card p-6">
+                    <h2 class="text-lg font-semibold mb-4 flex items-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" />
+                        </svg>
+                        System Status
+                    </h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- VNS Status -->
+                        <div>
+                            <h3 class="text-md font-medium mb-3 text-slate-300">Vagus Nerve Stimulation</h3>
+                            <div class="flex items-center mb-4">
+                                <span class="status-indicator status-active"></span>
+                                <span class="font-medium">Active</span>
+                                <div class="ml-auto bg-slate-800 rounded-full px-3 py-1 text-sm font-medium">
+                                    Level: <span id="vns-level">2</span>/5
+                                </div>
+                            </div>
+                            <div class="w-full bg-slate-700 rounded-full h-2.5">
+                                <div class="bg-primary h-2.5 rounded-full" style="width: 40%" id="vns-level-bar"></div>
+                            </div>
+                            <div class="mt-2 flex space-x-2">
+                                <button class="bg-primary hover:bg-blue-700 px-2 py-1 rounded text-xs font-medium transition-colors vns-control" data-level="0">Stop</button>
+                                <button class="bg-slate-700 hover:bg-slate-600 px-2 py-1 rounded text-xs font-medium transition-colors vns-control" data-level="1">Level 1</button>
+                                <button class="bg-slate-700 hover:bg-slate-600 px-2 py-1 rounded text-xs font-medium transition-colors vns-control" data-level="2">Level 2</button>
+                                <button class="bg-slate-700 hover:bg-slate-600 px-2 py-1 rounded text-xs font-medium transition-colors vns-control" data-level="3">Level 3</button>
+                            </div>
+                        </div>
+                        
+                        <!-- Drug Delivery Status -->
+                        <div>
+                            <h3 class="text-md font-medium mb-3 text-slate-300">Drug Delivery System</h3>
+                            <div class="flex items-center mb-4">
+                                <span class="status-indicator status-inactive"></span>
+                                <span class="font-medium">Standby</span>
+                                <div class="ml-auto bg-slate-800 rounded-full px-3 py-1 text-sm font-medium">
+                                    Doses: <span id="doses-remaining">9</span>/10
+                                </div>
+                            </div>
+                            <div class="w-full bg-slate-700 rounded-full h-2.5 mb-2">
+                                <div class="bg-success h-2.5 rounded-full" style="width: 90%" id="doses-bar"></div>
+                            </div>
+                            <div class="flex space-x-2">
+                                <button class="bg-slate-700 hover:bg-slate-600 px-2 py-1 rounded text-xs font-medium transition-colors drug-control" data-action="arm">Arm</button>
+                                <button class="bg-slate-700 hover:bg-slate-600 px-2 py-1 rounded text-xs font-medium transition-colors drug-control" data-action="deliver">Deliver</button>
+                                <button class="bg-slate-700 hover:bg-slate-600 px-2 py-1 rounded text-xs font-medium transition-colors drug-control" data-action="refill">Refill</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column -->
+            <div class="space-y-6">
+                <!-- Seizure Detection -->
+                <div class="card p-6">
+                    <h2 class="text-lg font-semibold mb-4 flex items-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                        </svg>
+                        Seizure Detection
+                    </h2>
+                    <div class="text-center mb-4">
+                        <div class="gauge w-32 h-32 mx-auto mb-4 bg-gradient-to-r from-green-500 via-yellow-500 to-red-500" id="risk-gauge">
+                            <div class="gauge-value text-2xl font-bold" id="risk-value">12%</div>
+                        </div>
+                        <div class="text-lg font-medium" id="risk-status">Low Risk</div>
+                        <div class="text-sm text-slate-400" id="last-updated">Updated: 10:30:45 AM</div>
+                    </div>
+                    <div class="mt-6">
+                        <div class="flex justify-between text-sm text-slate-400 mb-1">
+                            <span>Last Seizure</span>
+                            <span id="last-seizure">Nov 12, 2023 14:32</span>
+                        </div>
+                        <div class="flex justify-between text-sm text-slate-400">
+                            <span>Total Detections</span>
+                            <span id="total-detections">3</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Alerts -->
+                <div class="card p-6">
+                    <h2 class="text-lg font-semibold mb-4 flex items-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2 text-warning" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                        </svg>
+                        Recent Alerts
+                    </h2>
+                    <div class="space-y-3 max-h-60 overflow-y-auto" id="alerts-container">
+                        <!-- Alerts will be added here dynamically -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Logs Section -->
+        <div class="card p-6">
+            <h2 class="text-lg font-semibold mb-4 flex items-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                System Logs
+            </h2>
+            <div class="flex space-x-2 mb-4">
+                <button class="bg-primary hover:bg-blue-700 px-3 py-1 rounded text-sm font-medium transition-colors log-filter" data-filter="all">All</button>
+                <button class="bg-slate-700 hover:bg-slate-600 px-3 py-1 rounded text-sm font-medium transition-colors log-filter" data-filter="vns">VNS</button>
+                <button class="bg-slate-700 hover:bg-slate-600 px-3 py-1 rounded text-sm font-medium transition-colors log-filter" data-filter="drug">Drug Delivery</button>
+                <button class="bg-slate-700 hover:bg-slate-600 px-3 py-1 rounded text-sm font-medium transition-colors log-filter" data-filter="alert">Alerts</button>
+                <button class="bg-slate-700 hover:bg-slate-600 px-3 py-1 rounded text-sm font-medium transition-colors log-filter" data-filter="sensor">Sensors</button>
+            </div>
+            <div class="h-80 overflow-y-auto" id="logs-container">
+                <!-- Log entries will be added here dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize charts
+        const sensorCtx = document.getElementById('sensor-chart').getContext('2d');
+        const sensorChart = new Chart(sensorCtx, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [
+                    {
+                        label: 'Heart Rate',
+                        data: [],
+                        borderColor: '#ef4444',
+                        backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                        tension: 0.4,
+                        borderWidth: 2,
+                        fill: true
+                    },
+                    {
+                        label: 'EEG',
+                        data: [],
+                        borderColor: '#8b5cf6',
+                        backgroundColor: 'rgba(139, 92, 246, 0.1)',
+                        tension: 0.4,
+                        borderWidth: 2,
+                        fill: true
+                    },
+                    {
+                        label: 'GSR',
+                        data: [],
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        tension: 0.4,
+                        borderWidth: 2,
+                        fill: true
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: {
+                    duration: 0
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.05)'
+                        },
+                        ticks: {
+                            color: '#94a3b8'
+                        }
+                    },
+                    x: {
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.05)'
+                        },
+                        ticks: {
+                            color: '#94a3b8'
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: '#e2e8f0'
+                        }
+                    }
+                }
+            }
+        });
+
+        // Update time
+        function updateTime() {
+            const now = new Date();
+            document.getElementById('current-time').textContent = now.toLocaleTimeString();
+            document.getElementById('current-date').textContent = now.toLocaleDateString('en-US', { 
+                month: 'short', 
+                day: 'numeric', 
+                year: 'numeric' 
+            });
+        }
+        
+        setInterval(updateTime, 1000);
+        updateTime();
+
+        // Fetch system data from backend
+        async function fetchSystemData() {
+            try {
+                const response = await fetch('/api/system-data');
+                const data = await response.json();
+                updateUI(data);
+            } catch (error) {
+                console.error('Error fetching system data:', error);
+            }
+        }
+
+        // Update UI with system data
+        function updateUI(data) {
+            // Update sensor values
+            document.getElementById('heart-rate').textContent = data.sensor_data.heart_rate;
+            document.getElementById('eeg-activity').textContent = data.sensor_data.eeg_activity.toFixed(2);
+            document.getElementById('skin-conductance').textContent = data.sensor_data.skin_conductance.toFixed(2);
+            document.getElementById('motion').textContent = data.sensor_data.motion.toFixed(2);
+            
+            // Update chart
+            const now = new Date().toLocaleTimeString();
+            if (sensorChart.data.labels.length > 15) {
+                sensorChart.data.labels.shift();
+                sensorChart.data.datasets.forEach(dataset => {
+                    dataset.data.shift();
+                });
+            }
+            
+            sensorChart.data.labels.push(now);
+            sensorChart.data.datasets[0].data.push(data.sensor_data.heart_rate / 10);
+            sensorChart.data.datasets[1].data.push(data.sensor_data.eeg_activity * 20);
+            sensorChart.data.datasets[2].data.push(data.sensor_data.skin_conductance * 50);
+            sensorChart.update();
+            
+            // Update VNS status
+            document.getElementById('vns-level').textContent = data.vns_status.level;
+            document.getElementById('vns-level-bar').style.width = `${data.vns_status.level * 20}%`;
+            
+            const vnsIndicator = document.querySelector('.vns-status-indicator');
+            if (vnsIndicator) {
+                vnsIndicator.className = `status-indicator ${data.vns_status.active ? 'status-active' : 'status-inactive'}`;
+            }
+            
+            // Update drug delivery status
+            document.getElementById('doses-remaining').textContent = data.drug_status.doses_remaining;
+            document.getElementById('doses-bar').style.width = `${data.drug_status.doses_remaining * 10}%`;
+            
+            const drugIndicator = document.querySelector('.drug-status-indicator');
+            if (drugIndicator) {
+                drugIndicator.className = `status-indicator ${data.drug_status.armed ? 'status-warning' : 'status-inactive'}`;
+            }
+            
+            // Update seizure risk
+            document.getElementById('risk-value').textContent = `${data.seizure_risk.value}%`;
+            document.getElementById('risk-status').textContent = data.seizure_risk.status;
+            document.getElementById('last-updated').textContent = `Updated: ${new Date().toLocaleTimeString()}`;
+            
+            // Update risk gauge color
+            const riskGauge = document.getElementById('risk-gauge');
+            if (data.seizure_risk.value < 20) {
+                document.getElementById('risk-status').className = 'text-lg font-medium text-success';
+                riskGauge.style.background = 'linear-gradient(to right, #10b981 0%, #10b981 20%, #64748b 20%)';
+            } else if (data.seizure_risk.value < 50) {
+                document.getElementById('risk-status').className = 'text-lg font-medium text-warning';
+                riskGauge.style.background = 'linear-gradient(to right, #10b981 0%, #f59e0b 50%, #64748b 50%)';
+            } else {
+                document.getElementById('risk-status').className = 'text-lg font-medium text-danger';
+                riskGauge.style.background = 'linear-gradient(to right, #10b981 0%, #f59e0b 50%, #ef4444 50%)';
+            }
+            
+            // Update alerts
+            const alertsContainer = document.getElementById('alerts-container');
+            alertsContainer.innerHTML = '';
+            
+            data.alerts.slice(0, 5).forEach(alert => {
+                const alertEl = document.createElement('div');
+                alertEl.className = `p-3 rounded-lg border-l-4 ${alert.type === 'danger' ? 'bg-red-900/20 border-red-500' : 'bg-amber-900/20 border-amber-500'}`;
+                
+                const time = new Date(alert.timestamp).toLocaleTimeString();
+                alertEl.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div class="font-medium">${alert.message}</div>
+                        <div class="text-xs text-slate-400 ml-2">${time}</div>
+                    </div>
+                `;
+                
+                alertsContainer.appendChild(alertEl);
+            });
+            
+            // Update logs
+            const logsContainer = document.getElementById('logs-container');
+            logsContainer.innerHTML = '';
+            
+            data.logs.slice(0, 20).forEach(log => {
+                const logEl = document.createElement('div');
+                logEl.className = `log-entry log-${log.type}`;
+                
+                const time = new Date(log.timestamp).toLocaleTimeString();
+                let icon = '';
+                let color = 'text-slate-400';
+                
+                switch(log.type) {
+                    case 'vns':
+                        icon = '<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1 text-primary inline" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>';
+                        color = 'text-primary';
+                        break;
+                    case 'drug':
+                        icon = '<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1 text-success inline" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>';
+                        color = 'text-success';
+                        break;
+                    case 'alert':
+                        icon = '<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1 text-warning inline" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>';
+                        color = 'text-warning';
+                        break;
+                    case 'sensor':
+                        icon = '<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1 text-secondary inline" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>';
+                        color = 'text-secondary';
+                        break;
+                }
+                
+                logEl.innerHTML = `
+                    <div class="text-sm ${color} font-medium">${icon}${log.message}</div>
+                    <div class="text-xs text-slate-500">${time}</div>
+                `;
+                
+                logsContainer.appendChild(logEl);
+            });
+        }
+
+        // Control VNS
+        document.querySelectorAll('.vns-control').forEach(button => {
+            button.addEventListener('click', async function() {
+                const level = parseInt(this.getAttribute('data-level'));
+                
+                try {
+                    const response = await fetch('/api/control/vns', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ level: level })
+                    });
+                    
+                    const result = await response.json();
+                    if (result.success) {
+                        // Update button states
+                        document.querySelectorAll('.vns-control').forEach(btn => {
+                            btn.className = btn.className.replace('bg-primary', 'bg-slate-700');
+                            btn.className = btn.className.replace('hover:bg-blue-700', 'hover:bg-slate-600');
+                        });
+                        
+                        if (level > 0) {
+                            this.className = this.className.replace('bg-slate-700', 'bg-primary');
+                            this.className = this.className.replace('hover:bg-slate-600', 'hover:bg-blue-700');
+                        }
+                    }
+                } catch (error) {
+                    console.error('Error controlling VNS:', error);
+                }
+            });
+        });
+
+        // Control drug delivery
+        document.querySelectorAll('.drug-control').forEach(button => {
+            button.addEventListener('click', async function() {
+                const action = this.getAttribute('data-action');
+                let body = { action: action };
+                
+                if (action === 'deliver') {
+                    body.dose_level = 1;
+                }
+                
+                try {
+                    const response = await fetch('/api/control/drug', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(body)
+                    });
+                    
+                    const result = await response.json();
+                    if (result.success) {
+                        console.log(`Drug delivery action ${action} successful`);
+                    }
+                } catch (error) {
+                    console.error('Error controlling drug delivery:', error);
+                }
+            });
+        });
+
+        // Set up log filtering
+        document.querySelectorAll('.log-filter').forEach(button => {
+            button.addEventListener('click', function() {
+                const filter = this.getAttribute('data-filter');
+                
+                // Update active button
+                document.querySelectorAll('.log-filter').forEach(btn => {
+                    btn.className = btn.className.replace('bg-primary', 'bg-slate-700');
+                    btn.className = btn.className.replace('hover:bg-blue-700', 'hover:bg-slate-600');
+                });
+                this.className = this.className.replace('bg-slate-700', 'bg-primary');
+                this.className = this.className.replace('hover:bg-slate-600', 'hover:bg-blue-700');
+                
+                // Filter logs
+                const logs = document.querySelectorAll('.log-entry');
+                logs.forEach(log => {
+                    if (filter === 'all' || log.classList.contains('log-' + filter)) {
+                        log.style.display = 'block';
+                    } else {
+                        log.style.display = 'none';
+                    }
+                });
+            });
+        });
+
+        // Fetch data every second
+        setInterval(fetchSystemData, 1000);
+        fetchSystemData(); // Initial data
+    </script>
+</body>
+</html>
